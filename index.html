@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stopwatch</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&family=Roboto+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        /* User Story 2: Body background black, text white */
+        body {
+            background-color: #000000;
+            color: #ffffff;
+            font-family: 'Inter', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+       
+           
+        }
+
+        /* User Story 1: Center the container */
+        .container {
+            width: 90%;
+            max-width: 400px;
+            padding: 2rem;
+            border-radius: 1.5rem;
+            background-color: #1a1a1a; /* Dark gray background for contrast */
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Styling for the time display */
+        #timeDisplay {
+            font-family: 'Roboto Mono', monospace;
+            font-size: 3.5rem; /* Larger font for time */
+            letter-spacing: 2px;
+            color: #ff8c00; /* Bright orange for visibility */
+            text-align: center;
+            margin-bottom: 2rem;
+            font-weight: 700;
+        }
+
+        /* Styling for the buttons (User Story 4) */
+        .control-btn {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            font-weight: 600;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            border: 2px solid transparent;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+        }
+
+        .control-btn:hover {
+            opacity: 0.9;
+            transform: translateY(-1px);
+        }
+
+        /* Initial Start button style (User Story 4) */
+        #startStopBtn {
+            background-color: #22c55e; /* Green */
+            color: #1a1a1a;
+        }
+
+        /* Stop button style (User Story 7) */
+        #startStopBtn.running {
+            background-color: #ef4444; /* Red */
+        }
+        
+        /* Lap/Reset button style (User Story 4 & 8) */
+        #lapResetBtn {
+            background-color: #3f3f46; /* Gray-700 */
+            color: #ffffff;
+        }
+        
+        /* Lap List Styling */
+        #lapList li {
+            padding: 0.75rem 0;
+            border-bottom: 1px solid #3f3f46; /* Darker line */
+            display: flex;
+            justify-content: space-between;
+            font-family: 'Roboto Mono', monospace;
+        }
+        
+        #lapList li:first-child {
+            border-top: 1px solid #3f3f46;
+        }
+
+        .lap-number {
+            color: #94a3b8; /* Slate gray */
+        }
+        
+        .lap-time {
+            color: #ff8c00; /* Bright orange */
+        }
+
+    </style>
+</head>
+<body>
+
+    <!-- User Story 1: Container centered on screen -->
+    <div class="container">
+        
+        <!-- User Story 3: Label tag for time display -->
+        <label id="timeDisplay">00:00:00:00</label>
+
+        <!-- Button Controls -->
+        <div class="flex justify-around items-center mb-8">
+            <!-- User Story 4: Lap/Reset Button -->
+            <button id="lapResetBtn" class="control-btn">Lap</button>
+
+            <!-- User Story 4: Start/Stop Button -->
+            <button id="startStopBtn" class="control-btn">Start</button>
+        </div>
+
+        <!-- Lap History List -->
+        <ul id="lapList" class="space-y-2">
+            <!-- Lap entries will be prepended here (User Story 6) -->
+        </ul>
+    </div>
+
+    <script>
+        // DOM Elements
+        const timeDisplay = document.getElementById('timeDisplay');
+        const startStopBtn = document.getElementById('startStopBtn');
+        const lapResetBtn = document.getElementById('lapResetBtn');
+        const lapList = document.getElementById('lapList');
+
+        // State variables
+        let startTime = 0;
+        let elapsedTime = 0;
+        let timerInterval;
+        let isRunning = false;
+        let lapCounter = 0;
+
+        // --- Core Formatting Function ---
+        
+        /**
+         * Converts milliseconds into formatted time string (HH:MM:SS:MM).
+         * @param {number} ms - Time in milliseconds.
+         * @returns {string} Formatted time string.
+         */
+        function formatTime(ms) {
+            const date = new Date(ms);
+            
+            // Hours (using UTC to prevent local timezone issues)
+            const hours = Math.floor(ms / (1000 * 60 * 60));
+            
+            // Minutes, Seconds, Milliseconds (from the Date object)
+            // Need to calculate minutes and seconds relative to the current hour/minute bucket
+            const minutes = date.getUTCMinutes();
+            const seconds = date.getUTCSeconds();
+            const milliseconds = Math.floor(date.getUTCMilliseconds() / 10); // Hundredths of a second
+            
+            const pad = (num) => String(num).padStart(2, '0');
+
+            return `${pad(hours)}:${pad(minutes)}:${pad(seconds)}:${pad(milliseconds)}`;
+        }
+
+        // --- Core Timer Functions ---
+
+        /**
+         * Updates the time display every 10ms.
+         */
+        function updateTime() {
+            elapsedTime = Date.now() - startTime;
+            timeDisplay.textContent = formatTime(elapsedTime);
+        }
+
+        /**
+         * User Story 5 & 7: Starts or Stops the stopwatch.
+         */
+        function startStopTimer() {
+            if (isRunning) {
+                // STOP the timer
+                
+                // Clear the interval
+                clearInterval(timerInterval);
+                isRunning = false;
+                
+                // User Story 7: Change button text and style
+                startStopBtn.textContent = 'Start';
+                startStopBtn.classList.remove('running');
+                
+                // User Story 8: Change Lap button to Reset
+                lapResetBtn.textContent = 'Reset';
+                
+            } else {
+                // START the timer
+                
+                // Set the initial start time based on elapsed time
+                startTime = Date.now() - elapsedTime;
+                
+                // Start the interval
+                timerInterval = setInterval(updateTime, 10);
+                isRunning = true;
+
+                // User Story 7: Change button text and style
+                startStopBtn.textContent = 'Stop';
+                startStopBtn.classList.add('running');
+                
+                // User Story 4: Change Reset button back to Lap
+                lapResetBtn.textContent = 'Lap';
+            }
+        }
+
+        /**
+         * Handles Lap or Reset functionality based on timer state.
+         */
+        function lapResetTimer() {
+            if (isRunning) {
+                // User Story 6: Lap function (Timer is running)
+                lapCounter++;
+                const lapTime = formatTime(elapsedTime);
+                
+                const listItem = document.createElement('li');
+                listItem.innerHTML = `
+                    <span class="lap-number">Lap ${lapCounter}</span>
+                    <span class="lap-time">${lapTime}</span>
+                `;
+                
+                // User Story 6: Prepend the new list element
+                lapList.prepend(listItem);
+                
+            } else {
+                // User Story 8: Reset function (Timer is stopped)
+                
+                // Reset state
+                elapsedTime = 0;
+                lapCounter = 0;
+                
+                // Update display
+                timeDisplay.textContent = formatTime(elapsedTime);
+                
+                // Clear lap history
+                lapList.innerHTML = '';
+                
+                // Change Reset button back to Lap (for next run)
+                lapResetBtn.textContent = 'Lap';
+            }
+        }
+
+        // --- Event Listeners ---
+        startStopBtn.addEventListener('click', startStopTimer);
+        lapResetBtn.addEventListener('click', lapResetTimer);
+    </script>
+</body>
+</html>
